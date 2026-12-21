@@ -9,7 +9,7 @@ use opentick_adapters::{MarketDataProvider, SeedProvider};
 #[cfg(test)]
 use opentick_dom::OrderBook;
 #[cfg(test)]
-use opentick_engine::{EngineError, PaperEngine};
+use opentick_engine::{fee_micro, EngineError, PaperEngine};
 #[cfg(test)]
 use opentick_geometry::{AlertLine, evaluate_line_alerts};
 #[cfg(test)]
@@ -231,4 +231,31 @@ fn partial_close_flag_and_limits() {
     }
     let over = eng.place_order(1, Side::Long, OrderKind::Limit, PRICE_SCALE / 100, 50 * PRICE_SCALE, 0, 0, 0, 4);
     assert!(match over { Err(EngineError::TooManyOrders) => true, _ => false });
+}
+
+#[test]
+fn oversized_order_is_rejected_not_wrapped() {
+    let mut eng = PaperEngine::new();
+    eng.set_last_price(1, 100_000 * PRICE_SCALE);
+    // $838,860.80 for 703,687,441.77664 units: the exact notional is 5.9e20
+    // micro-dollars, which truncated to i64 was exactly 0 and passed the margin check.
+    let r = eng.place_order(1, Side::Long, OrderKind::Limit, 703_687_441_776_640, 838_860_800_000, 0, 0, 0, 1);
+    assert!(match r { Err(EngineError::InvalidPrice) => true, _ => false });
+    assert_eq!(eng.positions.len(), 0);
+}
+
+#[test]
+fn immediate_fill_rechecks_margin_at_fill_price() {
+    let mut eng = PaperEngine::new();
+    eng.set_last_price(1, 100_000 * PRICE_SCALE);
+    // A sell limit at $1 fills at the market: $10M notional and $1M margin, not $10.
+    let r = eng.place_order(1, Side::Short, OrderKind::Limit, 100 * PRICE_SCALE, 1 * PRICE_SCALE, 0, 0, 0, 1);
+    assert!(match r { Err(EngineError::InsufficientMargin) => true, _ => false });
+    assert_eq!(eng.positions.len(), 0);
+}
+
+#[test]
+fn fee_math_does_not_overflow() {
+    // 0.04% of i64::MAX: the i64 product would overflow, the fee itself does not.
+    assert_eq!(fee_micro(9_223_372_036_854_775_807), 3_689_348_814_741_910);
 }

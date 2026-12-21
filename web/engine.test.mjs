@@ -81,6 +81,14 @@ test('stop and stop-limit orders', () => {
   assert.equal(e.orders.length, 0);
 });
 
+test('immediate fill rechecks margin at the fill price', () => {
+  const e = new OT.PaperEngine();
+  e.setLastPrice(1, 100000 * S);
+  // A sell limit at $1 fills at the market: $10M notional, $1M margin, not $10.
+  assert.throws(() => e.placeOrder(1, 'SHORT', 'LIMIT', 100 * S, 1 * S, 0, 0, 0, 1), /Not enough free margin/);
+  assert.equal(e.positions.length, 0);
+});
+
 test('stop-limit keeps its kind after trigger', () => {
   const e = new OT.PaperEngine();
   e.setLastPrice(1, 100 * S);
