@@ -257,7 +257,13 @@
       // A Stop-Limit keeps its kind; `triggered` says its stop has been hit.
       const order = { id: this.allocId(), symbolId: sym, side, kind, status: 'PENDING', triggered: kind === 'STOP_LIMIT' && stopHit,
                       qty, limit, stop, sl, tp, reserved: req, createdMs: now };
-      if (fillsNow) { order.status = 'FILLED'; order.reserved = 0; this.executeFill(order, last, now); }
+      if (fillsNow) {
+        // A limit or stop can sit far from the market (a $1 sell limit on BTC fills at
+        // $100k), so the margin is checked again at the price it fills at.
+        const nf = notional(last, qty), need = Math.trunc(nf / LEVERAGE) + feeMicro(nf);
+        if (need > this.snapshot().freeMargin) throw new EngineError(ERR.InsufficientMargin);
+        order.status = 'FILLED'; order.reserved = 0; this.executeFill(order, last, now);
+      }
       else this.orders.push(order);
       return order;
     }
