@@ -153,7 +153,7 @@ docs/             GitHub Pages demo
 
 **Threads.** A ticker thread moves every market twice a second. Each tick extends the candles, marks the paper account to market (filling orders, triggering SL/TP and liquidating below maintenance margin), checks alerts and advances replays. A replay remembers the time of its bar, so it stays on that bar as history grows or old history is trimmed. Each HTTP connection gets its own thread, up to 64. All state sits behind one `Mutex`, so there is no lock ordering to get wrong; live streams build each update under the lock and write it to the socket after releasing it, so a slow client never holds anyone up.
 
-**The UI.** [`web/terminal.src.html`](web/terminal.src.html) is plain HTML, CSS and a canvas chart. `python3 tools/build_html.py` inlines the engine and writes it to `crates/server/src/assets/terminal.html`, which the server embeds with `include_str!`, and to `docs/index.html`, the demo. To work on the UI without building Rattle, run `node tools/dev-server.mjs` and open http://127.0.0.1:8080. It serves the same API from the browser engine and labels itself `LIVE · DEV SERVER`.
+**The UI.** [`web/terminal.src.html`](web/terminal.src.html) is plain HTML, CSS and a canvas chart. `python3 tools/build_html.py` inlines the engine and writes it to `crates/server/src/assets/terminal.1.html` to `terminal.3.html`, which the server embeds with `include_str!`, and to `docs/index.html`, the demo. To work on the UI without building Rattle, run `node tools/dev-server.mjs` and open http://127.0.0.1:8080. It serves the same API from the browser engine and labels itself `LIVE · DEV SERVER`.
 
 ## HTTP API
 
