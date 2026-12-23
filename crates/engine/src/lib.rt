@@ -26,7 +26,7 @@ pub const MAX_POSITIONS: usize = 200;
 /// below half the margin of the open positions, the engine liquidates.
 pub const MAINTENANCE_DIVISOR: i64 = 2;
 
-#[derive(Copy, Clone, PartialEq, Eq)]
+#[derive(Copy, Clone, PartialEq, Eq, Debug)]
 pub enum EngineError {
     InvalidQuantity,
     InvalidPrice,

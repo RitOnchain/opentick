@@ -18,4 +18,4 @@ jobs:
       - name: Built page matches its sources
         run: |
           python3 tools/build_html.py
-          git diff --exit-code -- crates/server/src/assets/terminal.html docs/index.html
+          git diff --exit-code -- crates/server/src/assets docs/index.html
